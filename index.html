@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Adhyan Projects — PDF Resume Scanner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --paper: #F4F1E9;
+    --paper-dim: #ECE8DC;
+    --ink: #1C1B19;
+    --ink-soft: #3A3833;
+    --line: #D8D2C2;
+    --line-strong: #BDB6A1;
+    --muted: #8A8472;
+    --signal: #C9521E;
+    --signal-dim: #E8D9CC;
+    --clear: #2F6F4E;
+    --clear-dim: #DCE7DC;
+    --mono: 'JetBrains Mono', ui-monospace, monospace;
+    --voice: 'Source Serif 4', Georgia, serif;
+    --sans: 'Inter', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+  ::selection { background: var(--signal); color: var(--paper); }
+
+  .wrap { min-height: 100vh; display: flex; flex-direction: column; }
+  header { border-bottom: 1px solid var(--line); }
+  .header-inner { max-width: 720px; margin: 0 auto; padding: 20px 24px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .logo-mark { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 14px; background: var(--ink); color: var(--paper); font-family: var(--voice); font-size: 18px; font-weight: 700; letter-spacing: 0; box-shadow: 0 10px 30px rgba(0,0,0,0.08); }
+  .logo-text { display: flex; flex-direction: column; line-height: 1.1; }
+  .logo-text span { font-family: var(--mono); font-size: 11px; letter-spacing: 0.16em; color: var(--muted); }
+  .logo-text strong { font-family: var(--voice); font-size: 18px; color: var(--ink); font-weight: 700; letter-spacing: -0.02em; }
+  .brand b { display: none; }
+  .status { font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--clear); }
+
+  main { flex: 1; max-width: 720px; width: 100%; margin: 0 auto; padding: 48px 24px; }
+  .eyebrow { font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; color: var(--signal); margin-bottom: 8px; }
+  h1 { font-family: var(--voice); font-size: 34px; line-height: 1.2; margin: 0 0 12px; font-weight: 600; }
+  .lede { font-family: var(--voice); font-size: 16px; color: var(--ink-soft); margin: 0 0 32px; max-width: 540px; line-height: 1.5; }
+
+  .dropzone { border: 1px solid var(--line-strong); padding: 40px 24px; text-align: center; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+  .dropzone.drag { border-color: var(--signal); background: rgba(201, 82, 30, 0.08); }
+  .dropzone.has-file { background: var(--paper-dim); }
+  .dz-label { font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 12px; }
+  .dz-main { font-family: var(--voice); font-size: 18px; color: var(--ink-soft); margin: 0; }
+  .dz-sub { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-top: 12px; }
+  .dz-filename { font-family: var(--mono); font-size: 14px; color: var(--ink); word-break: break-all; }
+
+  .field { margin-top: 16px; }
+  .field label { font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; color: var(--muted); display: block; margin-bottom: 6px; }
+  .field input[type=text] { width: 100%; background: var(--paper); border: 1px solid var(--line); padding: 10px 12px; font-family: var(--voice); font-size: 15px; color: var(--ink); }
+  .field input[type=text]:focus { outline: none; border-color: var(--ink-soft); }
+  .field input[type=text]::placeholder { color: rgba(138, 132, 114, 0.7); }
+
+  .error-box { margin-top: 16px; border: 1px solid rgba(201, 82, 30, 0.5); background: rgba(201, 82, 30, 0.08); padding: 10px 12px; display: flex; align-items: flex-start; gap: 10px; }
+  .error-tag { font-family: var(--mono); font-size: 10px; color: var(--signal); background: var(--paper); border: 1px solid var(--signal); padding: 2px 6px; flex-shrink: 0; margin-top: 2px; }
+  .error-box p { font-family: var(--voice); font-size: 14px; color: var(--ink-soft); margin: 0; line-height: 1.4; }
+
+  .run-btn { margin-top: 20px; width: 100%; background: var(--ink); color: var(--paper); font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; padding: 14px; border: none; cursor: pointer; transition: opacity 0.15s; }
+  .run-btn:hover { opacity: 0.9; }
+  .run-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .scanning { border: 1px solid var(--line); background: var(--ink); position: relative; overflow: hidden; padding: 48px 24px; text-align: center; }
+  .scan-line { position: absolute; left: 0; top: 0; width: 100%; height: 2px; background: var(--signal); box-shadow: 0 0 8px var(--signal); animation: sweep 2.2s ease-in-out infinite; }
+  @keyframes sweep { 0% { top: 0%; opacity: 0; } 8% { opacity: 1; } 92% { opacity: 1; } 100% { top: 100%; opacity: 0; } }
+  .scanning-label { font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; color: var(--signal); margin-bottom: 12px; }
+  .scanning-file { font-family: var(--mono); font-size: 14px; color: rgba(244,241,233,0.8); word-break: break-all; }
+  .dots { margin-top: 24px; display: flex; justify-content: center; gap: 6px; }
+  .dots span { width: 6px; height: 6px; border-radius: 50%; background: rgba(244,241,233,0.4); animation: pulse 1.2s ease-in-out infinite; }
+  .dots span:nth-child(2) { animation-delay: 0.15s; }
+  .dots span:nth-child(3) { animation-delay: 0.3s; }
+  @keyframes pulse { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+  .scanning-sub { font-family: var(--voice); font-size: 13px; color: rgba(244,241,233,0.5); margin-top: 24px; }
+
+  .report { border: 1px solid var(--line); }
+  .report-meta { padding: 10px 24px; background: var(--paper-dim); border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px; }
+  .report-meta span { font-family: var(--mono); font-size: 11px; color: var(--muted); letter-spacing: 0.02em; }
+
+  .scoreboard { background: var(--ink); color: var(--paper); padding: 28px 24px; }
+  .score-top { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+  .score-num-label { font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; color: rgba(244,241,233,0.5); margin-bottom: 4px; }
+  .score-num { font-family: var(--mono); font-size: 48px; font-weight: 600; line-height: 1; }
+  .headline { font-family: var(--voice); font-size: 15px; color: rgba(244,241,233,0.85); max-width: 340px; line-height: 1.4; padding-top: 4px; }
+  .sub-scores { margin-top: 24px; display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 1px; background: rgba(244,241,233,0.15); }
+  .sub-score { background: var(--ink); padding: 12px; }
+  .sub-score .val { font-family: var(--mono); font-size: 20px; font-weight: 500; }
+  .sub-score .lbl { font-family: var(--mono); font-size: 10px; letter-spacing: 0.04em; color: rgba(244,241,233,0.55); margin-top: 4px; line-height: 1.2; }
+
+  .log-header { padding: 12px 24px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
+  .log-header span { font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; color: var(--muted); }
+  .findings { padding: 0 24px; }
+  .finding { border-bottom: 1px solid var(--line); padding: 16px 0; display: flex; align-items: flex-start; gap: 12px; }
+  .finding:last-child { border-bottom: none; }
+  .stamp { font-family: var(--mono); font-size: 10px; letter-spacing: 0.04em; padding: 2px 6px; flex-shrink: 0; margin-top: 2px; }
+  .stamp.flag { background: var(--signal); color: var(--paper); }
+  .stamp.clear { border: 1px solid var(--ink-soft); color: var(--ink-soft); }
+  .finding-body { flex: 1; min-width: 0; }
+  .finding-section { font-family: var(--mono); font-size: 11px; letter-spacing: 0.04em; color: var(--muted); margin-bottom: 4px; }
+  .finding-note { font-family: var(--voice); font-size: 15px; line-height: 1.5; margin: 0; }
+  .rewrite { margin-top: 10px; border-left: 2px solid var(--signal); padding-left: 12px; }
+  .rewrite-label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.04em; color: var(--signal); margin-bottom: 4px; }
+  .rewrite p { font-family: var(--voice); font-size: 14px; color: var(--ink-soft); font-style: italic; margin: 0; line-height: 1.4; }
+
+  .finding { position: relative; border-bottom: 1px solid var(--line); padding: 16px 0; display: flex; align-items: flex-start; gap: 12px; }
+  .finding-body { flex: 1; min-width: 0; padding-right: 42px; }
+  .copy-icon { position: absolute; top: 12px; right: 4px; width: 30px; height: 30px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--paper); color: var(--ink-soft); font-family: var(--mono); font-size: 14px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.15s; }
+  .copy-icon:hover { background: var(--paper-dim); transform: translateY(-1px); }
+  .copy-icon.copied { border-color: var(--clear); color: var(--clear); }
+
+  .reset-btn { margin-top: 20px; width: 100%; border: 1px solid var(--line-strong); background: transparent; color: var(--ink-soft); font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; padding: 12px; cursor: pointer; }
+  .reset-btn:hover { background: var(--paper-dim); }
+
+  footer { border-top: 1px solid var(--line); }
+  .footer-inner { max-width: 720px; margin: 0 auto; padding: 18px 24px; }
+  .footer-inner p { font-family: var(--mono); font-size: 10px; letter-spacing: 0.06em; color: var(--muted); margin: 0; }
+
+  .hidden { display: none !important; }
+  @media (prefers-reduced-motion: reduce) { .scan-line, .dots span { animation: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="logo-mark">अध</div>
+        <div class="logo-text">
+          <span>ADHYANPROJECTS</span>
+          <strong>RESUME SCANNER</strong>
+        </div>
+      </div>
+      <div class="status"><span class="dot"></span>PDF ANALYSIS READY</div>
+    </div>
+  </header>
+
+  <main>
+    <div id="intro">
+      <div class="eyebrow">v1.0 — AI PDF RESUME REVIEW</div>
+      <h1>Every resume gets scanned before a human reads it.</h1>
+      <p class="lede">Upload your PDF or DOCX resume and get fast, ATS-aware feedback with section scores, exact issue flags, and rewrite examples that improve impact.</p>
+      <p class="lede">Built as a polished document reviewer, this project turns resume text into clear action: stronger bullets, better formatting, and recruiter-ready language.</p>
+    </div>
+
+    <form id="upload-form">
+      <div id="dropzone" class="dropzone">
+        <input type="file" id="file-input" accept=".pdf,.docx" class="hidden" />
+        <div id="dz-empty">
+          <div class="dz-label">DROP FILE OR CLICK TO BROWSE</div>
+          <p class="dz-main">Feed your resume through the scanner.</p>
+          <div class="dz-sub">PDF or DOCX — up to 5MB</div>
+        </div>
+        <div id="dz-filled" class="hidden">
+          <div class="dz-label" style="color:var(--clear)">FILE LOADED</div>
+          <div class="dz-filename" id="dz-filename"></div>
+          <div class="dz-sub" id="dz-filesize"></div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="target-role">TARGET ROLE (OPTIONAL)</label>
+        <input type="text" id="target-role" placeholder="e.g. Senior Backend Engineer" />
+      </div>
+
+      <div id="error-box" class="error-box hidden">
+        <span class="error-tag">ERROR</span>
+        <p id="error-text"></p>
+      </div>
+
+      <button type="submit" id="run-btn" class="run-btn">RUN SCAN</button>
+    </form>
+
+    <div id="scanning" class="scanning hidden">
+      <div class="scan-line"></div>
+      <div class="scanning-label">SCANNING IN PROGRESS</div>
+      <div class="scanning-file" id="scanning-filename"></div>
+      <div class="dots"><span></span><span></span><span></span></div>
+      <p class="scanning-sub">Reading sections, checking formatting, scoring impact.</p>
+    </div>
+
+    <div id="report-container" class="hidden"></div>
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <p>ADHYAN PROJECTS — PDF RESUME REVIEWER — RESULTS ARE GUIDANCE, NOT A GUARANTEE</p>
+    </div>
+  </footer>
+</div>
+
+<script>
+const form = document.getElementById('upload-form');
+const dropzone = document.getElementById('dropzone');
+const fileInput = document.getElementById('file-input');
+const dzEmpty = document.getElementById('dz-empty');
+const dzFilled = document.getElementById('dz-filled');
+const dzFilename = document.getElementById('dz-filename');
+const dzFilesize = document.getElementById('dz-filesize');
+const targetRoleInput = document.getElementById('target-role');
+const errorBox = document.getElementById('error-box');
+const errorText = document.getElementById('error-text');
+const runBtn = document.getElementById('run-btn');
+const scanningPanel = document.getElementById('scanning');
+const scanningFilename = document.getElementById('scanning-filename');
+const reportContainer = document.getElementById('report-container');
+const intro = document.getElementById('intro');
+
+let selectedFile = null;
+
+function showError(msg) {
+  errorText.textContent = msg;
+  errorBox.classList.remove('hidden');
+}
+function clearError() {
+  errorBox.classList.add('hidden');
+}
+
+function setFile(file) {
+  if (!file) return;
+  const name = file.name.toLowerCase();
+  if (!name.endsWith('.pdf') && !name.endsWith('.docx')) {
+    showError('Only PDF or DOCX files are accepted.');
+    return;
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    showError('File is too large. Max size is 5MB.');
+    return;
+  }
+  clearError();
+  selectedFile = file;
+  dzEmpty.classList.add('hidden');
+  dzFilled.classList.remove('hidden');
+  dzFilename.textContent = file.name;
+  dzFilesize.textContent = (file.size / 1024).toFixed(0) + ' KB — click to replace';
+  dropzone.classList.add('has-file');
+}
+
+dropzone.addEventListener('click', () => fileInput.click());
+dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('drag'); });
+dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag'));
+dropzone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  dropzone.classList.remove('drag');
+  setFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', (e) => setFile(e.target.files[0]));
+
+function scoreColorClass(score) {
+  if (score >= 80) return 'style="color:var(--clear)"';
+  if (score >= 55) return '';
+  return 'style="color:var(--signal)"';
+}
+
+function renderReport(data) {
+  const r = data.review;
+  const flagCount = r.findings.filter(f => f.verdict === 'flag').length;
+  const clearCount = r.findings.length - flagCount;
+
+  const subScoresHtml = r.sub_scores.map(s => `
+    <div class="sub-score">
+      <div class="val" ${scoreColorClass(s.score)}>${s.score}</div>
+      <div class="lbl">${s.label.toUpperCase()}</div>
+    </div>
+  `).join('');
+
+  const findingsHtml = r.findings.map(f => `
+    <div class="finding">
+      ${f.verdict === 'flag' ? `
+        <button type="button" class="copy-icon" data-copy="${escapeHtml(f.note + (f.rewrite_example ? '\n\nSuggested rewrite:\n' + f.rewrite_example : ''))}" aria-label="Copy flag note">⎘</button>` : ''}
+      <span class="stamp ${f.verdict}">${f.verdict === 'flag' ? 'FLAG' : 'CLEAR'}</span>
+      <div class="finding-body">
+        <div class="finding-section">${escapeHtml(f.section.toUpperCase())}</div>
+        <p class="finding-note">${escapeHtml(f.note)}</p>
+        ${f.rewrite_example ? `
+          <div class="rewrite">
+            <div class="rewrite-label">TRY INSTEAD</div>
+            <p>${escapeHtml(f.rewrite_example)}</p>
+          </div>` : ''}
+      </div>
+    </div>
+  `).join('');
+
+  reportContainer.innerHTML = `
+    <div class="report">
+      <div class="report-meta">
+        <span>FILE: ${escapeHtml(data.filename)} — ${data.extension.replace('.', '').toUpperCase()} — PARSED OK</span>
+        ${r.target_role ? `<span>TARGET: ${escapeHtml(r.target_role.toUpperCase())}</span>` : ''}
+      </div>
+      <div class="scoreboard">
+        <div class="score-top">
+          <div>
+            <div class="score-num-label">OVERALL SCORE</div>
+            <div class="score-num">${r.overall_score}</div>
+          </div>
+          <p class="headline">${escapeHtml(r.headline)}</p>
+        </div>
+        <div class="sub-scores">${subScoresHtml}</div>
+      </div>
+      <div class="log-header">
+        <span>INSPECTION LOG</span>
+        <span><span style="color:var(--signal)">${flagCount} FLAGGED</span> &middot; <span style="color:var(--clear)">${clearCount} CLEAR</span></span>
+      </div>
+      <div class="findings">${findingsHtml}</div>
+    </div>
+    <button class="reset-btn" id="reset-btn">SCAN ANOTHER RESUME</button>
+  `;
+
+  document.getElementById('reset-btn').addEventListener('click', resetUI);
+  document.querySelectorAll('.copy-icon').forEach((button) => {
+    const originalText = button.textContent;
+    button.addEventListener('click', async () => {
+      const text = button.dataset.copy || '';
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        button.classList.add('copied');
+        button.textContent = '✓';
+        setTimeout(() => {
+          button.textContent = originalText;
+          button.classList.remove('copied');
+        }, 1800);
+      } catch (err) {
+        button.textContent = '!';
+        setTimeout(() => { button.textContent = originalText; }, 1800);
+      }
+    });
+  });
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function resetUI() {
+  selectedFile = null;
+  fileInput.value = '';
+  dzEmpty.classList.remove('hidden');
+  dzFilled.classList.add('hidden');
+  dropzone.classList.remove('has-file');
+  targetRoleInput.value = '';
+  clearError();
+  scanningPanel.classList.add('hidden');
+  reportContainer.classList.add('hidden');
+  reportContainer.innerHTML = '';
+  form.classList.remove('hidden');
+  intro.classList.remove('hidden');
+}
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  clearError();
+
+  if (!selectedFile) {
+    showError('Choose a resume file first.');
+    return;
+  }
+
+  const formData = new FormData();
+  formData.append('file', selectedFile);
+  const role = targetRoleInput.value.trim();
+  if (role) formData.append('target_role', role);
+
+  form.classList.add('hidden');
+  intro.classList.add('hidden');
+  scanningFilename.textContent = selectedFile.name;
+  scanningPanel.classList.remove('hidden');
+
+  try {
+    const res = await fetch('/api/review', { method: 'POST', body: formData });
+    const body = await res.json();
+
+    if (!res.ok) {
+      throw new Error(body.detail || 'Something went wrong reviewing that resume.');
+    }
+
+    scanningPanel.classList.add('hidden');
+    reportContainer.classList.remove('hidden');
+    renderReport(body);
+  } catch (err) {
+    scanningPanel.classList.add('hidden');
+    form.classList.remove('hidden');
+    intro.classList.remove('hidden');
+    showError(err.message || 'Network error -- check that the server is running.');
+  }
+});
+</script>
+</body>
+</html>
